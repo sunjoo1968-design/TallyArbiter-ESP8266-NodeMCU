@@ -1,41 +1,82 @@
 # TallyArbiter ESP8266 NodeMCU Listener
 
-NodeMCU Lua WiFi V3 ESP8266 보드로 만든 Tally Arbiter용 무선 탈리 리스너입니다.
+Wireless Tally Arbiter listener firmware for a NodeMCU Lua WiFi V3 ESP8266 board.
 
-이 프로젝트는 Tally Arbiter 서버에 Socket.IO로 연결하여 Program / Preview / Idle 상태를 OLED와 WS2812 NeoPixel LED로 표시합니다.
+This listener connects to a Tally Arbiter server over Socket.IO and displays Program, Preview, and Idle states using a 0.96 inch SSD1306 OLED display and chained WS2812 NeoPixel LEDs.
 
-## 주요 구성
+## Features
 
-- 보드: NodeMCU Lua WiFi V3 ESP8266
-- 표시 장치: 0.96 inch SSD1306 I2C OLED, 128x64
-- 출연자 LED: WS2812 8픽셀 링
-- 오퍼레이터 LED: WS2812 8픽셀 바
-- LED 연결: NodeMCU D5 -> 출연자 링 DIN -> 출연자 링 DOUT -> 오퍼레이터 바 DIN
-- 설정 포털: `TALLY-SETUP`
-- OLED 상단 표시: `SUN-Tally V1.0`
+- ESP8266 NodeMCU based wireless tally listener
+- Tally Arbiter Socket.IO client
+- 128x64 SSD1306 I2C OLED status display
+- WS2812 NeoPixel output for performer and operator indicators
+- Chained LED layout: performer 8-pixel ring first, operator 8-pixel bar second
+- Wi-Fi setup portal using WiFiManager
+- Configurable Tally server IP, port, device ID, LED brightness, and idle color
+- OLED hold-status screen for setup reset and factory reset
+- Idle indicator color options: `G`, `B`, `R`, `Y`, `W`
 
-## 핀 연결
+## Hardware
 
-| 기능 | NodeMCU 핀 | ESP8266 GPIO | 연결 대상 |
+| Part | Description |
+| --- | --- |
+| Board | NodeMCU Lua WiFi V3 ESP8266 |
+| Display | 0.96 inch SSD1306 I2C OLED, 128x64 |
+| Performer LEDs | WS2812 8-pixel ring |
+| Operator LEDs | WS2812 8-pixel bar |
+| Tally server | Tally Arbiter |
+
+## Pinout
+
+| Function | NodeMCU Pin | ESP8266 GPIO | Target |
 | --- | --- | --- | --- |
 | OLED SCL | D1 | GPIO5 | SSD1306 SCL |
 | OLED SDA | D2 | GPIO4 | SSD1306 SDA |
-| NeoPixel DATA | D5 | GPIO14 | 8 LED 링 DIN |
-| 설정 버튼 | D3 | GPIO0 | FLASH 버튼, GND로 눌림 |
-| 전원 | 3V3 | - | OLED VCC, LED VCC |
-| 공통 GND | GND | - | OLED GND, LED GND |
+| NeoPixel DATA | D5 | GPIO14 | Performer ring DIN |
+| Setup button | D3 | GPIO0 | On-board FLASH button |
+| Power | 3V3 | - | OLED VCC, LED VCC |
+| Ground | GND | - | OLED GND, LED GND |
 
-실물 테스트에서는 OLED와 LED를 NodeMCU의 3V3/GND에 연결해 정상 동작했습니다. LED 밝기를 크게 올리거나 LED 수를 늘리는 경우에는 별도 5V 전원과 공통 GND 구성이 필요합니다.
+LED signal chain:
 
-## 버튼 동작
+```text
+NodeMCU D5
+  -> Performer WS2812 8-pixel ring DIN
+  -> Performer ring DOUT
+  -> Operator WS2812 8-pixel bar DIN
+```
 
-- FLASH 버튼 3초 이상 누른 뒤 떼기: 설정 포털 열기
-- FLASH 버튼 10초 이상 누른 뒤 떼기: Wi-Fi 및 Tally 설정 초기화
-- 버튼을 누르는 동안 OLED에 누른 시간과 동작 상태가 표시됩니다.
+The tested prototype powered the OLED and 16 WS2812 LEDs from the NodeMCU 3V3 and GND pins at low brightness. For higher brightness or more LEDs, use a separate LED power supply and connect all grounds together.
 
-## Arduino IDE 라이브러리
+## Button Behavior
 
-Arduino IDE의 Library Manager에서 아래 라이브러리를 설치합니다.
+The firmware uses the on-board FLASH button.
+
+| Action | Result |
+| --- | --- |
+| Hold for 3 seconds, then release | Open Wi-Fi/config setup portal |
+| Hold for 10 seconds, then release | Factory reset Wi-Fi and Tally settings |
+
+While the button is held, the OLED shows the hold time and the pending action.
+
+## Arduino IDE Setup
+
+Install the ESP8266 board package by adding this Boards Manager URL:
+
+```text
+https://arduino.esp8266.com/stable/package_esp8266com_index.json
+```
+
+Recommended board settings:
+
+| Setting | Value |
+| --- | --- |
+| Board | NodeMCU 1.0 (ESP-12E Module) |
+| Upload Speed | 115200 |
+| CPU Frequency | 80 MHz |
+| Flash Size | 4MB |
+
+Install these libraries from Arduino IDE Library Manager:
 
 - WiFiManager by tzapu
 - WebSockets by Markus Sattler
@@ -44,49 +85,49 @@ Arduino IDE의 Library Manager에서 아래 라이브러리를 설치합니다.
 - Adafruit SSD1306
 - Adafruit NeoPixel
 
-ESP8266 보드 패키지도 설치해야 합니다.
+## Initial Setup
 
-Board Manager URL:
+1. Open `ESP8266_Tally_NodeMCU/ESP8266_Tally_NodeMCU.ino` in Arduino IDE.
+2. Select `NodeMCU 1.0 (ESP-12E Module)`.
+3. Compile and upload the sketch.
+4. On first boot, connect your phone or PC to the `TALLY-SETUP` Wi-Fi access point.
+5. Enter the Tally Arbiter server IP, port, device ID, and LED settings.
+6. Save the configuration and reboot the device.
+
+Default idle LED setting:
 
 ```text
-https://arduino.esp8266.com/stable/package_esp8266com_index.json
+Idle Brightness: 1
+Idle Color: B
 ```
 
-권장 보드 설정:
+Idle color values:
 
-- Board: NodeMCU 1.0 (ESP-12E Module)
-- Upload Speed: 115200
-- CPU Frequency: 80 MHz
-- Flash Size: 4MB
+| Value | Color |
+| --- | --- |
+| `G` | Green |
+| `B` | Blue |
+| `R` | Red |
+| `Y` | Yellow |
+| `W` | White |
 
-## 설정 방법
-
-1. 스케치를 업로드합니다.
-2. 최초 부팅 시 `TALLY-SETUP` Wi-Fi AP에 접속합니다.
-3. 휴대폰 브라우저에서 설정 화면을 열고 다음 값을 입력합니다.
-4. Tally Server IP, Port, Device ID를 입력합니다.
-5. 필요하면 Front / Rear / Idle LED 밝기와 Idle 색상을 설정합니다.
-
-Idle 색상 입력값:
-
-- `G`: Green
-- `B`: Blue
-- `R`: Red
-- `Y`: Yellow
-- `W`: White
-
-기본 Idle 설정은 밝기 `1`, 색상 `B`입니다.
-
-## 파일 구성
+## Repository Layout
 
 ```text
 ESP8266_Tally_NodeMCU/
   ESP8266_Tally_NodeMCU.ino
 docs/
   TALLY-Sunjoo_V1.0_ESP8266_제작_설치_가이드.md
-  TALLY-Sunjoo_V1.0_ESP8266_제작_설치_가이드.pdf
 ```
 
-## 참고
+Large generated files, such as PDF build/setup guides, are published as GitHub Release assets instead of being stored directly in the repository.
 
-이 저장소는 Tally Arbiter용 ESP8266 리스너 제작본을 정리한 개인 프로젝트입니다. 원본 Tally Arbiter 프로젝트와 별도로 관리됩니다.
+## Downloads
+
+Download the PDF setup guide from the latest GitHub Release:
+
+[GitHub Releases](https://github.com/sunjoo1968-design/TallyArbiter-ESP8266-NodeMCU/releases)
+
+## Notes
+
+This is a custom ESP8266 listener implementation for Tally Arbiter. It is maintained separately from the upstream Tally Arbiter project.
